@@ -222,26 +222,59 @@ class JosraRegenImagesQueue
     /* ------------------------------------------------------------------ */
 
     /**
+     * Convierte lo marcado en el formulario en "tipo de imagen => tamaños".
+     *
+     * Cada casilla llega como "entidad:id_image_type" (p. ej. "manufacturer:5"): un mismo tamaño (small_default)
+     * suele servir a la vez para productos, categorías, marcas y proveedores, y marcarlo solo en Marcas no debe
+     * tocar los demás. Un id suelto (versiones anteriores del formulario) se aplica a todas las entidades que lo usen.
+     *
+     * @return array entidad => [id_image_type, ...]
+     */
+    public static function parseSelection(array $selected)
+    {
+        $entities = self::entities();
+        $out = [];
+        foreach ($selected as $value) {
+            $value = trim((string) $value);
+            if (preg_match('/^([a-z_]+):([0-9]+)$/', $value, $m)) {
+                if (isset($entities[$m[1]]) && (int) $m[2] > 0) {
+                    $out[$m[1]][(int) $m[2]] = (int) $m[2];
+                }
+            } elseif ((int) $value > 0) {
+                foreach (array_keys($entities) as $entity) {
+                    $out[$entity][(int) $value] = (int) $value;
+                }
+            }
+        }
+
+        return array_map('array_values', $out);
+    }
+
+    /**
      * Vacía la cola y la rellena con los tamaños elegidos.
      *
-     * @param array $selectedTypeIds id_image_type
+     * @param array $selected casillas marcadas ("entidad:id_image_type"; ver parseSelection)
      * @param string $mode missing | mismatch | force
-     * @param bool $noImage incluir las imágenes de "sin foto"
+     * @param bool $noImage incluir las imágenes de "sin foto" (solo de las entidades y tamaños marcados)
      *
      * @return int filas encoladas
      */
-    public static function buildQueue(array $selectedTypeIds, $mode, $noImage = true)
+    public static function buildQueue(array $selected, $mode, $noImage = true)
     {
         @set_time_limit(0);
         $queueTable = _DB_PREFIX_ . JosraRegenImages::TABLE_QUEUE;
         Db::getInstance()->execute('TRUNCATE TABLE `' . $queueTable . '`');
 
-        $selectedTypeIds = array_filter(array_map('intval', $selectedTypeIds));
-        if (!$selectedTypeIds) {
+        $selection = self::parseSelection($selected);
+        if (!$selection) {
             return 0;
         }
+        $allIds = [];
+        foreach ($selection as $ids) {
+            $allIds = array_merge($allIds, $ids);
+        }
         $types = Db::getInstance()->executeS(
-            'SELECT * FROM `' . _DB_PREFIX_ . 'image_type` WHERE `id_image_type` IN (' . implode(',', $selectedTypeIds) . ')'
+            'SELECT * FROM `' . _DB_PREFIX_ . 'image_type` WHERE `id_image_type` IN (' . implode(',', array_unique($allIds)) . ')'
         );
         $types = is_array($types) ? $types : [];
 
@@ -250,8 +283,12 @@ class JosraRegenImagesQueue
         self::$stats = ['entities' => [], 'product_db' => 0, 'product_found' => 0];
 
         foreach (self::entities() as $entity => $e) {
-            $entityTypes = array_values(array_filter($types, function ($t) use ($e) {
-                return !empty($t[$e['column']]);
+            if (empty($selection[$entity])) {
+                continue;
+            }
+            $wanted = $selection[$entity];
+            $entityTypes = array_values(array_filter($types, function ($t) use ($e, $wanted) {
+                return !empty($t[$e['column']]) && in_array((int) $t['id_image_type'], $wanted, true);
             }));
             if (!$entityTypes) {
                 continue;
@@ -269,6 +306,22 @@ class JosraRegenImagesQueue
         $writer->flush();
 
         return $writer->count;
+    }
+
+    /** Idiomas con imagen de «sin foto» por entidad, para la estimación del formulario */
+    public static function getNoImageCounts()
+    {
+        $counts = [];
+        foreach (self::entities() as $key => $e) {
+            $counts[$key] = 0;
+            foreach (Language::getLanguages(false) as $lang) {
+                if (self::noImageSource($e['dir'], $lang['iso_code'])) {
+                    ++$counts[$key];
+                }
+            }
+        }
+
+        return $counts;
     }
 
     /** ¿Hay que generar esta miniatura según el modo? */
