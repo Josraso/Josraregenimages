@@ -75,11 +75,18 @@
 
     function updateEstimate() {
         var counts = josraRegenImagesConfig.entityCounts || {};
+        var noImageCounts = josraRegenImagesConfig.noImageCounts || {};
+        var noimage = q('josra-noimage');
+        var withNoImage = noimage && noimage.checked;
         var total = 0;
 
         getCheckedTypeCheckboxes().forEach(function (cb) {
             if (cb.checked) {
-                total += (counts[cb.getAttribute('data-entity')] || 0);
+                var entity = cb.getAttribute('data-entity');
+                total += (counts[entity] || 0);
+                if (withNoImage) {
+                    total += (noImageCounts[entity] || 0);
+                }
             }
         });
 
@@ -332,6 +339,11 @@
         getCheckedTypeCheckboxes().forEach(function (cb) {
             cb.addEventListener('change', updateEstimate);
         });
+
+        var noimageCb = q('josra-noimage');
+        if (noimageCb) {
+            noimageCb.addEventListener('change', updateEstimate);
+        }
 
         q('josra-select-all').addEventListener('click', function () {
             getCheckedTypeCheckboxes().forEach(function (cb) { cb.checked = true; });

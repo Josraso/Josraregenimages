@@ -27,7 +27,7 @@
                         <div class="josra-card-body">
                             {foreach from=$image_types[$ekey] item=type}
                             <div class="checkbox"><label><input type="checkbox" class="josra-type-checkbox" name="types[]"
-                                       value="{$type.id_image_type|intval}" data-entity="{$ekey|escape:'html':'UTF-8'}" checked> {$type.name|escape:'html':'UTF-8'} <span class="text-muted">({$type.width|intval}&times;{$type.height|intval}px)</span>
+                                       value="{$ekey|escape:'html':'UTF-8'}:{$type.id_image_type|intval}" data-entity="{$ekey|escape:'html':'UTF-8'}" checked> {$type.name|escape:'html':'UTF-8'} <span class="text-muted">({$type.width|intval}&times;{$type.height|intval}px)</span>
                                 {if $type.fitment == 'crop'}<span class="label label-warning josra-fit" title="Rellena la medida y recorta lo que sobra">recortar</span>
                                 {elseif $type.fitment == 'bound'}<span class="label label-info josra-fit" title="Mantiene la proporción de la original, sin rellenar ni ampliar">proporción original</span>
                                 {elseif $type.fitment == 'fit'}<span class="label label-default josra-fit" title="Mete la foto entera y rellena lo que sobra">ajustar y rellenar</span>{/if}
@@ -46,7 +46,7 @@
             {/if}
 
             <p id="josra-estimate" class="text-muted" style="margin-top:8px;">
-                <i class="icon-info-circle"></i> Estimación: <strong><span id="josra-estimate-count">0</span></strong> archivos a generar con la selección actual.
+                <i class="icon-info-circle"></i> Estimación: <strong><span id="josra-estimate-count">0</span></strong> miniaturas a generar con la selección actual (en «Forzar»; en los otros modos solo las que falten).
             </p>
         </div>
 
@@ -144,6 +144,7 @@
     var josraRegenImagesConfig = {
         ajaxUrl: {$ajax_url|json_encode},
         token: {$token|json_encode},
-        entityCounts: {$entity_counts|json_encode}
+        entityCounts: {$entity_counts|json_encode},
+        noImageCounts: {$noimage_counts|json_encode}
     };
 </script>

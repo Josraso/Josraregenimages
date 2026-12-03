@@ -23,7 +23,7 @@ class JosraRegenImages extends Module
     {
         $this->name = 'josraregenimages';
         $this->tab = 'administration';
-        $this->version = '1.3.4';
+        $this->version = '1.3.5';
         $this->author = 'José Ramón Guzmán Sobrino';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -131,8 +131,8 @@ class JosraRegenImages extends Module
             $output .= $this->displayConfirmation($this->l('Ajustes de calidad guardados. Regenera con «Forzar» los tamaños que quieras rehacer.'));
         }
 
-        $this->context->controller->addJS($this->_path . 'views/js/admin/josraregenimages.js');
-        $this->context->controller->addCSS($this->_path . 'views/css/admin/josraregenimages.css');
+        $this->context->controller->addJS($this->_path . 'views/js/admin/josraregenimages.js?v=' . $this->version);
+        $this->context->controller->addCSS($this->_path . 'views/css/admin/josraregenimages.css?v=' . $this->version);
 
         $forms = $this->renderForm() . $this->renderQualityForm();
 
@@ -220,6 +220,7 @@ class JosraRegenImages extends Module
             'image_types' => $imageTypes,
             'image_formats' => JosraRegenImagesQueue::getGenerationFormats(),
             'entity_counts' => $entityCounts,
+            'noimage_counts' => JosraRegenImagesQueue::getNoImageCounts(),
             'module_dir' => $this->_path,
         ]);
 
